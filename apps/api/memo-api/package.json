@@ -13,8 +13,8 @@
     "build:function": "npm run bundle && docker build --platform linux/arm64 -t memo-api:local ."
   },
   "dependencies": {
-    "@fnproject/fdk": "^0.0.108",
+    "@fnproject/fdk": "^0.0.117",
     "@memo/core": "*",
-    "oracle-nosqldb": "^5.5.4"
+    "oracle-nosqldb": "^5.5.5"
   }
 }
