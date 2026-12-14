@@ -14,8 +14,8 @@ stg に作ったものを、課金の止まる順にすべて消す手順です�
 | Identity Propagation Trust | 人(docs/deploy-web-wif.md 1.3) | 手順 2 |
 | 画面用バケットの中身 | `npm run deploy:web` | 手順 3(`npm run clean:web`) |
 | stg のリソース 28 個(コンパートメント・VCN・NoSQL・Functions・API Gateway・Vault・鍵・バケットなど) | Terraform | 手順 4・5(`terraform destroy`) |
-| OCIR のイメージ | 人(infra/README.md 3)と workflow | 手順 5 で一緒に消えるか確かめる |
-| Vault のシークレット | 人(infra/README.md 2) | Vault と一緒に消えるか確かめる(SPEC 13 章の 10) |
+| OCIR のイメージ | 人(infra/README.md 3)と workflow | 手順 5 でリポジトリと一緒に消える(SPEC 13.1) |
+| Vault のシークレット | 人(infra/README.md 2) | Vault と同じ日時で削除待ちになる(SPEC 13 章の 10) |
 | トークン交換用アプリ・グループ・service user | 人(docs/deploy-web-wif.md 1.1・1.2) | 手順 6 |
 
 残すもの: 親コンパートメント(`<project>`)と予算・アラート。予算は最後の請求が確定するまで残します。親コンパートメントと予算は料金がかかりません。
@@ -81,14 +81,9 @@ terraform -chdir=infra/envs/stg apply
 terraform -chdir=infra/envs/stg destroy
 ```
 
-- OCIR のリポジトリにイメージが残っていると、リポジトリの削除が失敗するかもしれません(未確認)。失敗したら、イメージを消してからもう一度 destroy します
+- OCIR のリポジトリは、イメージが入ったままでも消えました(2026-12-14。SPEC 13.1)
 
-  ```sh
-  oci artifacts container image list --compartment-id <stg コンパートメントの OCID> --all --query 'data.items[].id'
-  oci artifacts container image delete --image-id <イメージの OCID>
-  ```
-
-- 削除待ちの Vault と鍵があるあいだ、コンパートメントの削除は失敗するかもしれません(SPEC 13 章の 10)。失敗したら、手順 4 の日時が過ぎてからもう一度 destroy します。そのあいだに残る Vault(共有型)と鍵には料金がかかりません
+- 削除待ちの Vault と鍵があるあいだ、コンパートメントの削除は失敗します(2026-12-14。SPEC 13 章の 10)。ほかのものは消えるので、手順 4 の日時が過ぎてからもう一度 destroy します。そのあいだに残る Vault(共有型)と鍵には料金がかかりません
 
 ### 6. トークン交換用アプリ・グループ・service user を消す
 
@@ -123,6 +118,6 @@ oci raw-request --http-method DELETE \
 
 - `oci search resource structured-search --query-text "query all resources where compartmentId = '<stg コンパートメントの OCID>'"` で、削除待ちの Vault・鍵だけが残っている(またはコンパートメントごと消えている)
 - `oci kms management vault get --vault-id <Vault の OCID>` の `lifecycle-state` が `PENDING_DELETION` で、`time-of-deletion` が手順 4 の日時になっている(SPEC 13 章の 9)
-- `oci vault secret get --secret-id <シークレットの OCID>` で、シークレットの状態を確かめる(SPEC 13 章の 10)
+- `oci vault secret list --compartment-id <stg コンパートメントの OCID>` で、シークレットが `PENDING_DELETION` になっている(SPEC 13 章の 10)。検索サービスの一覧ではしばらく `ACTIVE` と表示されることがあるので、こちらで確かめる
 - ドメインで、trust・アプリ・グループ・service user を `GET` すると `404` になる
 - 数日後、請求の画面で NoSQL と API Gateway の料金が増えていないこと
