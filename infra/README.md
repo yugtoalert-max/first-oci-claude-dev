@@ -196,6 +196,8 @@ PAR の期限が切れると、画面が表示されなくなります(API は�
 
 ### 削除する
 
+Terraform 管理外のもの(GitHub の environment・ドメインの設定)も含めた全体の順番は [docs/teardown.md](../docs/teardown.md) にあります。
+
 ```sh
 npm run clean:web   # 人のみ。バケットは空でないと削除できない
 ```
